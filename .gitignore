@@ -1,0 +1,8 @@
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Default generated map
+planet.png
