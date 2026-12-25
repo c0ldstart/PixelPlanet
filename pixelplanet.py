@@ -31,12 +31,24 @@ def noise(rng, width, height, cell):
     return result
 
 
-def generate(seed, size, scale, output):
+PLANET_TYPES = {
+    'earthlike': (((20, 49, 91), (43, 102, 148), (221, 196, 137), (91, 145, 94), (57, 110, 79), (132, 128, 117), (230, 238, 233)), ['coastal cliffs', 'river valleys', 'forest clearings'], ['celebrate the first rain with lanterns', 'exchange handmade charms at harvest']),
+    'desert': (((100, 69, 49), (152, 101, 62), (214, 166, 100), (224, 187, 121), (192, 139, 78), (129, 88, 66), (232, 210, 163)), ['oasis settlements', 'sandstone canyons', 'dune villages'], ['navigate the dunes by starlight', 'share water at a midsummer feast']),
+    'frozen': (((23, 62, 91), (59, 118, 153), (157, 200, 215), (194, 225, 231), (143, 195, 209), (112, 152, 172), (242, 250, 250)), ['glacial valleys', 'icebound shores', 'snowy mountain villages'], ['carve lanterns from ice', 'gather to celebrate the return of sunlight']),
+    'volcanic': (((111, 31, 23), (185, 54, 25), (227, 104, 30), (72, 56, 57), (48, 43, 49), (120, 91, 81), (152, 137, 129)), ['basalt plateaus', 'volcanic foothills', 'ash-covered valleys'], ['forge gifts from volcanic glass', 'tell stories beside geothermal springs']),
+}
+
+
+def generate(seed, size, scale, output, planet_type='legacy'):
+    if planet_type != 'legacy' and planet_type not in PLANET_TYPES:
+        raise ValueError(f'Unknown planet type: {planet_type}')
     rng = random.Random(seed)
     palettes = [((20, 49, 91), (43, 102, 148), (221, 196, 137), (91, 145, 94), (57, 110, 79), (132, 128, 117), (230, 238, 233)),
                 ((36, 31, 79), (91, 75, 146), (218, 159, 146), (169, 105, 128), (119, 74, 115), (146, 125, 150), (239, 218, 228)),
                 ((17, 69, 77), (40, 131, 133), (224, 185, 117), (173, 155, 87), (104, 126, 72), (146, 123, 100), (233, 228, 202))]
     palette = rng.choice(palettes)
+    if planet_type != 'legacy':
+        palette = PLANET_TYPES[planet_type][0]
     layers = [(noise(rng, size, size, cell), weight) for cell, weight in [(32, .55), (16, .28), (8, .12), (4, .05)]]
     pixels = []
     for y in range(size):
@@ -63,9 +75,14 @@ def generate(seed, size, scale, output):
         return (rng.choice(['ve','or','za','ka','lu','no','ae','thi']) + rng.choice(['ra','lyn','var','ria','nia','ron','tis'])).capitalize()
     planet, people = name(), name()
     terrain = rng.choice(['coastal cliffs', 'river valleys', 'mountain plateaus', 'island settlements', 'forest clearings'])
+    if planet_type != 'legacy':
+        terrain = rng.choice(PLANET_TYPES[planet_type][1])
     culture = rng.choice(['stargazers and storytellers', 'curious inventors', 'skilled navigators', 'farmers and festival makers', 'artists and cartographers'])
     tradition = rng.choice(['celebrate the first rain with lanterns', 'name their ships after constellations', 'paint maps on woven cloth', 'tell stories beneath the night sky', 'exchange handmade charms at harvest'])
-    return f'Planet: {planet}\nSeed: {seed}\nCivilization: The {people}\nHome: {terrain.capitalize()}\nKnown for: {culture.capitalize()}\nTradition: They {tradition}.\nMap: {output}\n'
+    if planet_type != 'legacy':
+        tradition = rng.choice(PLANET_TYPES[planet_type][2])
+    type_line = f'Type: {planet_type.capitalize()}\n' if planet_type != 'legacy' else ''
+    return f'Planet: {planet}\n{type_line}Seed: {seed}\nCivilization: The {people}\nHome: {terrain.capitalize()}\nKnown for: {culture.capitalize()}\nTradition: They {tradition}.\nMap: {output}\n'
 
 
 def main():
@@ -74,12 +91,13 @@ def main():
     parser.add_argument('--size', type=int, default=128, help='Map width and height in pixels before scaling (32-512; default: 128).')
     parser.add_argument('--scale', type=int, default=4, help='Pixel enlargement factor (1-8; default: 4).')
     parser.add_argument('--output', default='planet.png', help='Output PNG path (default: planet.png).')
+    parser.add_argument('--type', choices=['legacy', *PLANET_TYPES], default='legacy', help='Planet type (default: legacy).')
     args = parser.parse_args()
     if not 32 <= args.size <= 512 or not 1 <= args.scale <= 8:
         parser.error('size must be 32-512 and scale must be 1-8')
     seed = args.seed if args.seed is not None else random.SystemRandom().randrange(1_000_000_000)
     try:
-        print(generate(seed, args.size, args.scale, args.output))
+        print(generate(seed, args.size, args.scale, args.output, args.type))
     except OSError as exc:
         parser.exit(1, f'Could not write image: {exc}\n')
 

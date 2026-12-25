@@ -37,3 +37,15 @@ python viewer.py
 ```
 
 Click **Random planet** for a new world, enter a whole-number seed and click **Generate** to revisit one, or click **Save PNG** to save the current map. The viewer requires Tkinter, included with many Python installations; on some systems it needs to be installed separately. The original command-line generator still works as described above.
+
+## Planet types
+
+Choose `earthlike`, `desert`, `frozen`, or `volcanic` in the viewer, then click **Generate**. Each type has its own colors, settlement settings, and traditions. Random planet changes the seed while keeping the selected type.
+
+From the command line:
+
+```powershell
+python pixelplanet.py --seed 4821 --type volcanic --output volcanic.png
+```
+
+The same seed and type reproduce the same world. Without `--type`, the CLI uses the original generator (`legacy`) so existing seeds still work. The viewer starts with earthlike selected.
