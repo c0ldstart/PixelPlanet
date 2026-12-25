@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/pixelplanet-logo.svg" alt="PixelPlanet" width="600" />
+</p>
+
 # PixelPlanet
 
 Generate a colorful pixel-art planet map and a fictional civilization using Python. No extra packages required.
