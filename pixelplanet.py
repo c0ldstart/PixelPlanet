@@ -121,6 +121,24 @@ def generate_city_details(seed, planet_type, size, x, y):
     }
 
 
+LANDMARK_STORIES = {
+    'Ancient Grove': ('Travelers found old ribbons tied to the oldest branches. Each carried a wish for a safe journey.', 'Beneath the roots, a carved marker records the names of families who once met here each spring.'),
+    'Standing Stones': ('The stones line up with the sunrise on one day each year. No one remembers who first placed them.', 'A worn path links the stones to an old meeting ground where neighboring communities once traded.'),
+    'Sunstone Arch': ('At dawn, the arch casts a narrow band of light across an old caravan trail.', 'Travelers once used the arch as a landmark to find shelter during long desert crossings.'),
+    'Ancient Well': ('A faded carving inside the well marks the water levels of seasons long past.', 'An old cup hangs beside the well, a reminder of travelers who shared water here.'),
+    'Ice Pillars': ('Fine layers in the ice preserve traces of countless winters. Local guides read them like pages.', 'A small cairn nearby marks the route followed by the first travelers through the ice.'),
+    'Old Observatory': ('A weathered chart inside the observatory records a sky that looks almost familiar.', 'The remains of a viewing instrument still point toward a bright seasonal star.'),
+    'Obsidian Ridge': ('Fragments of polished glass along the ridge show where craftspeople once gathered material.', 'A narrow trail crosses the ridge, worn smooth by generations of careful travelers.'),
+    'Old Forge': ('A half-finished glass ornament rests in the ashes of the old forge.', 'Marks on the anvil suggest the forge was once a meeting place for craftspeople from distant settlements.'),
+}
+
+
+def generate_discovery(seed, planet_type, size, x, y, name):
+    """Choose a reproducible story tied to the discovered landmark."""
+    rng = random.Random(f'pixelplanet-discovery-v1:{seed}:{planet_type}:{size}:{x}:{y}:{name}')
+    return rng.choice(LANDMARK_STORIES[name])
+
+
 def generate_locations(seed, planet_type, size, land_tiles):
     """Place named locations on non-polar land with deterministic spacing."""
     rng = random.Random(f'pixelplanet-locations-v1:{seed}:{planet_type}:{size}')
@@ -152,6 +170,8 @@ def generate_locations(seed, planet_type, size, land_tiles):
         location = {'x': x, 'y': y, 'kind': kind, 'name': name, 'description': description}
         if kind == 'City':
             location.update(generate_city_details(seed, planet_type, size, x, y))
+        else:
+            location['discovery'] = generate_discovery(seed, planet_type, size, x, y, name)
         chosen.append(location)
         if len(chosen) == 5:
             break

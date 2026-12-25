@@ -160,6 +160,8 @@ class PlanetViewer:
         if nearby:
             item = min(nearby, key=lambda place: (event.x - (place['x'] * 4 + 2)) ** 2 + (event.y - (place['y'] * 4 + 2)) ** 2)
             lines = [f"{item['kind']}  /  {item['name']}", item['description']]
+            if item['kind'] == 'Landmark':
+                lines.append(f"Discovery: {item['discovery']}")
             if item['kind'] == 'City':
                 lines.extend([f"Population: {item['population']:,}",
                               f"Known for: {item['specialty'].capitalize()}",

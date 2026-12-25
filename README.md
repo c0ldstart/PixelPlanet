@@ -69,3 +69,7 @@ Civilizations on each planet type now draw from distinct settlement, livelihood,
 The viewer places up to three cities and two landmarks on suitable land. Select a gold city or mint landmark marker to read about it. Their positions are reproducible for the same seed, planet type, and map size; worlds with little suitable land may have fewer locations. Saved maps and world cards currently show the original map without markers.
 
 Select a city to explore its population, specialty, architecture, and local custom in the World notes panel. Select **World notes** to return to the planet, or **History** to jump to its timeline. City details are fictional and reproducible for the same seed, type, and map size.
+
+## World discoveries
+
+Select a landmark on the map to reveal a short fictional discovery in World notes. The story is reproducible for the same seed, planet type, and map size.
