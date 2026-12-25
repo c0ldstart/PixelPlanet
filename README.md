@@ -77,3 +77,9 @@ Select a landmark on the map to reveal a short fictional discovery in World note
 ## Planet gallery
 
 In the desktop viewer, select **Save world** to keep the currently displayed planet, then select **Gallery** to reopen it. The snapshot includes the map, world notes, history, city details, and discoveries. Saved worlds are stored locally in `~/.pixelplanet/gallery`; saving the same world twice creates two entries. The gallery is local to your computer.
+
+## More worlds and civilization flags
+
+Choose ocean, forest, toxic, alien, or crystal in the desktop viewer or with `--type`. Each type has its own colors, civilizations, city specialties, and landmarks. Ocean worlds use a lower land threshold. The other types currently change the palette and world flavor, not terrain physics.
+
+Every world gets a simple seeded geometric civilization flag in the viewer and on newly exported world cards. Flags are generated from the seed and planet type; older gallery snapshots receive a flag when reopened. World-card export still requires the optional Pillow package.

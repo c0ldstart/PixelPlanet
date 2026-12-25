@@ -39,6 +39,15 @@ PLANET_TYPES = {
 }
 
 
+PLANET_TYPES.update({
+    'ocean': (((12, 45, 83), (27, 102, 143), (214, 205, 155), (77, 151, 137), (39, 111, 104), (115, 138, 132), (229, 243, 239)), ['settlements'], ['share stories']),
+    'forest': (((27, 68, 75), (49, 108, 100), (176, 171, 119), (89, 139, 76), (41, 96, 59), (105, 115, 86), (214, 228, 204)), ['settlements'], ['share stories']),
+    'toxic': (((43, 61, 41), (90, 124, 54), (175, 178, 87), (131, 164, 65), (74, 113, 62), (95, 91, 77), (202, 215, 154)), ['settlements'], ['share stories']),
+    'alien': (((47, 30, 75), (110, 69, 126), (219, 150, 161), (175, 101, 139), (110, 75, 116), (129, 110, 142), (232, 201, 220)), ['settlements'], ['share stories']),
+    'crystal': (((35, 55, 91), (65, 114, 153), (170, 212, 218), (120, 177, 189), (75, 139, 161), (139, 155, 186), (228, 240, 246)), ['settlements'], ['share stories']),
+})
+
+
 # Each profile keeps the settlement, livelihood and traditions coherent.
 CIVILIZATIONS = {
     'earthlike': [
@@ -72,6 +81,15 @@ CIVILIZATIONS = {
 }
 
 
+CIVILIZATIONS.update({
+    'ocean': [('island villages', 'sailors and reef explorers', 'float lanterns across the lagoon'), ('coastal cliffs', 'navigators and boatbuilders', 'share stories of the tides'), ('coral shores', 'fishers and weavers', 'celebrate the changing currents')],
+    'forest': [('forest clearings', 'gardeners and woodworkers', 'plant trees for new generations'), ('woodland villages', 'herbalists and storytellers', 'gather beneath the oldest trees'), ('mossy highlands', 'weavers and trail keepers', 'exchange gifts at the first rain')],
+    'toxic': [('sheltered plateaus', 'alchemists and careful gardeners', 'gather under covered walkways'), ('protected valleys', 'filter makers and researchers', 'celebrate the clearing winds'), ('sealed settlements', 'inventors and resource keepers', 'share preserved seeds each year')],
+    'alien': [('strange highlands', 'stargazers and explorers', 'map the changing night sky'), ('unusual valleys', 'artists and collectors', 'display curious stones at festivals'), ('distant plateaus', 'inventors and storytellers', 'sing beneath the stars')],
+    'crystal': [('crystal valleys', 'stonecutters and artisans', 'exchange polished crystals'), ('shimmering hills', 'sculptors and mapmakers', 'celebrate the first light of spring'), ('mineral caverns', 'lantern makers and explorers', 'mark paths with reflective stones')],
+})
+
+
 def generate_civilization(seed, planet_type):
     """Pick a type-specific culture independently from map dimensions."""
     rng = random.Random(f'pixelplanet-civilization-v2:{seed}:{planet_type}')
@@ -92,6 +110,11 @@ def generate_history(seed, planet_type, people):
         'frozen': ['mapped a passage through the ice', 'found a sheltered glacial valley'],
         'volcanic': ['discovered volcanic glass', 'mapped safe paths across the basalt'],
         'legacy': ['charted their homeland', 'mapped the night sky'],
+        'ocean': ['charted island routes', 'mapped the ocean currents'],
+        'forest': ['mapped woodland trails', 'discovered a sheltered grove'],
+        'toxic': ['found a sheltered valley', 'developed a way to filter water'],
+        'alien': ['charted the strange terrain', 'mapped the unfamiliar stars'],
+        'crystal': ['discovered a crystal valley', 'mapped a network of mineral caverns'],
     }
     events = [
         f'The {people} established their first permanent settlement.',
@@ -112,6 +135,11 @@ def generate_city_details(seed, planet_type, size, x, y):
         'frozen': ['ice carving', 'sled making', 'greenhouse farming', 'wool weaving'],
         'volcanic': ['glassworking', 'stone masonry', 'geothermal craft', 'mineral trading'],
         'legacy': ['cartography', 'farming', 'craftwork', 'trade'],
+        'ocean': ['navigation', 'boatbuilding', 'fishing'],
+        'forest': ['woodcraft', 'gardening', 'textiles'],
+        'toxic': ['filtration', 'research', 'seed preservation'],
+        'alien': ['stargazing', 'exploration', 'art'],
+        'crystal': ['gem cutting', 'sculpture', 'lantern making'],
     }
     return {
         'population': rng.randint(2, 90) * 100,
@@ -129,6 +157,11 @@ LANDMARK_STORIES = {
     'Ice Pillars': ('Fine layers in the ice preserve traces of countless winters. Local guides read them like pages.', 'A small cairn nearby marks the route followed by the first travelers through the ice.'),
     'Old Observatory': ('A weathered chart inside the observatory records a sky that looks almost familiar.', 'The remains of a viewing instrument still point toward a bright seasonal star.'),
     'Obsidian Ridge': ('Fragments of polished glass along the ridge show where craftspeople once gathered material.', 'A narrow trail crosses the ridge, worn smooth by generations of careful travelers.'),
+    'Coral Spire': ('Sailors use the spire to navigate shallow waters.', 'A weathered marker records a safe passage through the reefs.'),
+    'Whispering Grove': ('Wind moves through the grove in a pattern locals recognize.', 'A trail of carved stones winds through the trees.'),
+    'Silent Vent': ('Early explorers marked the vent on their oldest maps.', 'A sheltered observation post stands nearby.'),
+    'Wandering Stones': ('The stones cast unusual shadows at dawn.', 'A path connects the stones to a long-abandoned camp.'),
+    'Crystal Arch': ('The arch catches the first light of day.', 'Carved markings show where travelers once met beneath the arch.'),
     'Old Forge': ('A half-finished glass ornament rests in the ashes of the old forge.', 'Marks on the anvil suggest the forge was once a meeting place for craftspeople from distant settlements.'),
 }
 
@@ -151,6 +184,11 @@ def generate_locations(seed, planet_type, size, land_tiles):
         'desert': [('Sunstone Arch', 'A natural arch rises above the desert.'), ('Ancient Well', 'A historic well offers shelter to travelers.')],
         'frozen': [('Ice Pillars', 'Tall formations of ice catch the pale light.'), ('Old Observatory', 'An abandoned lookout once tracked the winter sky.')],
         'volcanic': [('Obsidian Ridge', 'A dark ridge of volcanic glass crosses the landscape.'), ('Old Forge', 'A ruined forge stands among ancient basalt.')],
+        'ocean': [('Coral Spire', 'A tall formation marks a coastal route.'), ('Ancient Well', 'An old well offers shelter to travelers.')],
+        'forest': [('Whispering Grove', 'A grove sits beside an old woodland trail.'), ('Standing Stones', 'Weathered stones mark a gathering place.')],
+        'toxic': [('Silent Vent', 'A vent rises above the sheltered terrain.'), ('Old Observatory', 'An abandoned lookout overlooks the landscape.')],
+        'alien': [('Wandering Stones', 'Unusual stones dot the landscape.'), ('Standing Stones', 'Weathered stones mark a gathering place.')],
+        'crystal': [('Crystal Arch', 'A glittering arch rises from the landscape.'), ('Obsidian Ridge', 'A ridge of dark mineral crosses the landscape.')],
         'legacy': [('Standing Stones', 'Weathered stones mark a gathering place.'), ('Old Observatory', 'An abandoned lookout once tracked the sky.')],
     }
     landmark_pool = list(landmarks[planet_type])
@@ -194,6 +232,8 @@ def generate(seed, size, scale, output, planet_type='legacy', locations=None):
     for y in range(size):
         for x in range(size):
             v = sum(layer[y * size + x] * weight for layer, weight in layers)
+            if planet_type == 'ocean':
+                v -= .07
             polar = abs(2 * y / (size - 1) - 1)
             if v >= .49 and polar <= .84:
                 land_tiles.append((x, y))

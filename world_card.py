@@ -3,6 +3,7 @@ from pathlib import Path
 import textwrap
 
 from PIL import Image, ImageDraw, ImageFont
+from flags import flag_design, flag_shapes
 
 
 def _font(size, bold=False):
@@ -15,7 +16,7 @@ def _font(size, bold=False):
     return ImageFont.load_default()
 
 
-def export_card(map_path, description, destination):
+def export_card(map_path, description, destination, seed=None, planet_type=None):
     """Save a PNG card for the displayed map and its generated details."""
     fields = {}
     summary = description.partition('\nHistory:\n')[0]
@@ -32,6 +33,15 @@ def export_card(map_path, description, destination):
     name = fields.get('Planet', 'Unknown world')
     draw.text((52, 86), name, font=_font(44, True), fill='#eff3f6')
     draw.text((52, 146), 'A procedurally generated world', font=_font(19), fill='#aebbd0')
+    if seed is not None and planet_type is not None:
+        for shape, coords, color in flag_shapes(flag_design(seed, planet_type), 120, 80):
+            translated = tuple(value + (1020 if index % 2 == 0 else 60) for index, value in enumerate(coords))
+            if shape == 'oval':
+                draw.ellipse(translated, fill=color)
+            elif shape == 'polygon':
+                draw.polygon(translated, fill=color)
+            else:
+                draw.rectangle(translated, fill=color)
     card.paste(planet_map, (52, 190))
     x, y = 610, 190
     for key in ('Type', 'Seed', 'Civilization', 'Home', 'Known for', 'Tradition'):

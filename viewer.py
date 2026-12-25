@@ -8,6 +8,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from pixelplanet import PLANET_TYPES, generate
 from gallery import save_world, load_world, list_worlds
+from flags import flag_design, flag_shapes
 
 BG = '#141415'
 PANEL = '#1d1d1f'
@@ -70,6 +71,11 @@ class PlanetViewer:
         self.preview.pack(expand=True)
         self.preview.bind('<Button-1>', self.select_location)
         tk.Label(map_panel, text='Gold: city   /   Mint: landmark   -   select a marker', bg=PANEL, fg=MUTED, font=('Segoe UI', 9)).pack(pady=(8, 0))
+        flag_row = tk.Frame(map_panel, bg=PANEL)
+        flag_row.pack(fill='x', pady=(8, 0))
+        tk.Label(flag_row, text='Civilization flag', bg=PANEL, fg=MUTED, font=('Segoe UI', 9)).pack(side='left', padx=(0, 8))
+        self.flag_canvas = tk.Canvas(flag_row, width=72, height=48, bg=PANEL, highlightthickness=0)
+        self.flag_canvas.pack(side='left')
         map_actions = tk.Frame(map_panel, bg=PANEL)
         map_actions.pack(fill='x', pady=(12, 0))
         self.button(map_actions, 'Save map', self.save).pack(side='left', padx=(0, 8))
@@ -145,6 +151,9 @@ class PlanetViewer:
         self.image = image
         self.current_seed = seed
         self.current_type = planet_type
+        self.flag_canvas.delete('all')
+        for shape, coords, color in flag_shapes(flag_design(seed, planet_type), 72, 48):
+            getattr(self.flag_canvas, 'create_' + shape)(*coords, fill=color, outline='')
         self.planet_type.set(planet_type)
         self.current_description = description
         self.seed.set(str(seed))
@@ -230,7 +239,7 @@ class PlanetViewer:
                                               parent=self.root)
         if target:
             try:
-                export_card(self.image_path, self.current_description, target)
+                export_card(self.image_path, self.current_description, target, self.current_seed, self.current_type)
                 self.status.set(f'Saved {Path(target).name}')
             except (OSError, ValueError) as exc:
                 messagebox.showerror('Could not export card', str(exc), parent=self.root)
