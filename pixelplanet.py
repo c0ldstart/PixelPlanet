@@ -103,6 +103,24 @@ def generate_history(seed, planet_type, people):
     return '\n'.join(f'Year {year}: {event}' for year, event in zip(years, events))
 
 
+def generate_city_details(seed, planet_type, size, x, y):
+    """Generate city flavor independently of map and location placement."""
+    rng = random.Random(f'pixelplanet-city-v1:{seed}:{planet_type}:{size}:{x}:{y}')
+    specialties = {
+        'earthlike': ['river trade', 'orchard farming', 'boatbuilding', 'woven textiles'],
+        'desert': ['water conservation', 'caravan trade', 'sandstone carving', 'pottery'],
+        'frozen': ['ice carving', 'sled making', 'greenhouse farming', 'wool weaving'],
+        'volcanic': ['glassworking', 'stone masonry', 'geothermal craft', 'mineral trading'],
+        'legacy': ['cartography', 'farming', 'craftwork', 'trade'],
+    }
+    return {
+        'population': rng.randint(2, 90) * 100,
+        'specialty': rng.choice(specialties[planet_type]),
+        'architecture': rng.choice(['closely clustered homes', 'terraced buildings', 'a central market square', 'winding streets and courtyards']),
+        'local custom': rng.choice(['share stories at dusk', 'celebrate a yearly lantern festival', 'welcome visitors with handmade gifts', 'gather for music on market days']),
+    }
+
+
 def generate_locations(seed, planet_type, size, land_tiles):
     """Place named locations on non-polar land with deterministic spacing."""
     rng = random.Random(f'pixelplanet-locations-v1:{seed}:{planet_type}:{size}')
@@ -131,7 +149,10 @@ def generate_locations(seed, planet_type, size, land_tiles):
         else:
             name, description = landmark_pool[index - 3]
             kind = 'Landmark'
-        chosen.append({'x': x, 'y': y, 'kind': kind, 'name': name, 'description': description})
+        location = {'x': x, 'y': y, 'kind': kind, 'name': name, 'description': description}
+        if kind == 'City':
+            location.update(generate_city_details(seed, planet_type, size, x, y))
+        chosen.append(location)
         if len(chosen) == 5:
             break
     return chosen

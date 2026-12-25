@@ -56,7 +56,7 @@ The same seed and type reproduce the same world. Without `--type`, the CLI uses 
 
 ## Planet history
 
-Each planet has a short fictional timeline generated from its seed and type. The CLI prints it after the planet details; in the viewer, scroll through **World notes** or select **Jump to history**. Use the same seed and type to reproduce it. Events are generated stories, not a simulation.
+Each planet has a short fictional timeline generated from its seed and type. The CLI prints it after the planet details; in the viewer, scroll through **World notes** or select **History**. Use the same seed and type to reproduce it. Events are generated stories, not a simulation.
 
 ## Export a world card
 
@@ -67,3 +67,5 @@ Civilizations on each planet type now draw from distinct settlement, livelihood,
 ## Cities and landmarks
 
 The viewer places up to three cities and two landmarks on suitable land. Select a gold city or mint landmark marker to read about it. Their positions are reproducible for the same seed, planet type, and map size; worlds with little suitable land may have fewer locations. Saved maps and world cards currently show the original map without markers.
+
+Select a city to explore its population, specialty, architecture, and local custom in the World notes panel. Select **World notes** to return to the planet, or **History** to jump to its timeline. City details are fictional and reproducible for the same seed, type, and map size.

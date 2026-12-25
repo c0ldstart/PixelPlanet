@@ -105,7 +105,10 @@ class PlanetViewer:
         self.details.configure(yscrollcommand=scrollbar.set)
         self.details.pack(side='left', fill='both', expand=True)
         scrollbar.pack(side='right', fill='y')
-        self.button(side, 'Jump to history', self.show_history).grid(row=10, column=0, sticky='ew')
+        actions = tk.Frame(side, bg=PANEL)
+        actions.grid(row=10, column=0, sticky='ew')
+        self.button(actions, 'World notes', self.show_world_notes).pack(side='left', fill='x', expand=True, padx=(0, 4))
+        self.button(actions, 'History', self.show_history).pack(side='left', fill='x', expand=True)
         tk.Label(shell, textvariable=self.status, bg=BG, fg=MUTED,
                  font=('Segoe UI', 9)).pack(anchor='w', pady=(12, 0))
         root.protocol('WM_DELETE_WINDOW', self.close)
@@ -145,14 +148,8 @@ class PlanetViewer:
             self.preview.create_oval(x-5, y-5, x+5, y+5, fill=color, outline='#181818', width=2)
         summary, _, self.history = description.partition('\nHistory:\n')
         lines = [line for line in summary.splitlines() if not line.startswith(('Map: ', 'Seed: '))]
-        self.details.configure(state='normal')
-        self.details.delete('1.0', 'end')
-        self.details.insert('1.0', '\n\n'.join(lines))
-        self.details.insert('end', '\n\nPlanet history\n\n', 'history_heading')
-        self.details.mark_set('history_start', 'end-1c linestart')
-        self.details.insert('end', self.history.strip())
-        self.details.configure(state='disabled')
-        self.details.yview_moveto(0)
+        self.world_lines = lines
+        self.show_world_notes()
         name = next((line.partition(': ')[2] for line in lines if line.startswith('Planet: ')), 'Unknown')
         self.record.set(f'{name}  /  {self.planet_type.get().capitalize()}  /  Seed {seed}')
         self.status.set(f'Generated seed {seed} - {self.planet_type.get().capitalize()}')
@@ -162,10 +159,32 @@ class PlanetViewer:
                   if (event.x - (item['x'] * 4 + 2)) ** 2 + (event.y - (item['y'] * 4 + 2)) ** 2 <= 100]
         if nearby:
             item = min(nearby, key=lambda place: (event.x - (place['x'] * 4 + 2)) ** 2 + (event.y - (place['y'] * 4 + 2)) ** 2)
-            messagebox.showinfo(f"{item['kind']}: {item['name']}", item['description'], parent=self.root)
+            lines = [f"{item['kind']}  /  {item['name']}", item['description']]
+            if item['kind'] == 'City':
+                lines.extend([f"Population: {item['population']:,}",
+                              f"Known for: {item['specialty'].capitalize()}",
+                              f"Architecture: {item['architecture'].capitalize()}",
+                              f"Local custom: Residents {item['local custom']}."])
+            self.details.configure(state='normal')
+            self.details.delete('1.0', 'end')
+            self.details.insert('1.0', '\n\n'.join(lines))
+            self.details.configure(state='disabled')
+            self.details.yview_moveto(0)
+            self.status.set(f"Selected {item['kind'].lower()}: {item['name']}")
+
+    def show_world_notes(self):
+        self.details.configure(state='normal')
+        self.details.delete('1.0', 'end')
+        self.details.insert('1.0', '\n\n'.join(self.world_lines))
+        self.details.insert('end', '\n\nPlanet history\n\n')
+        self.details.mark_set('history_start', 'end-1c linestart')
+        self.details.insert('end', self.history.strip())
+        self.details.configure(state='disabled')
+        self.details.yview_moveto(0)
 
     def show_history(self):
         if self.history:
+            self.show_world_notes()
             self.details.see('history_start')
 
     def generate_random(self):
