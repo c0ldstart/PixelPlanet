@@ -16,7 +16,7 @@ def _font(size, bold=False):
     return ImageFont.load_default()
 
 
-def export_card(map_path, description, destination, seed=None, planet_type=None):
+def export_card(map_path, description, destination, seed=None, planet_type=None, locations=None):
     """Save a PNG card for the displayed map and its generated details."""
     fields = {}
     summary = description.partition('\nHistory:\n')[0]
@@ -24,8 +24,12 @@ def export_card(map_path, description, destination, seed=None, planet_type=None)
         key, sep, value = line.partition(': ')
         if sep:
             fields[key] = value
-    with Image.open(map_path) as source:
-        planet_map = source.convert('RGB').resize((512, 512), Image.Resampling.NEAREST)
+    if locations is not None:
+        from marker_export import map_with_markers
+        planet_map = map_with_markers(map_path, locations).resize((512, 512), Image.Resampling.NEAREST)
+    else:
+        with Image.open(map_path) as source:
+            planet_map = source.convert('RGB').resize((512, 512), Image.Resampling.NEAREST)
     card = Image.new('RGB', (1200, 760), '#10141e')
     draw = ImageDraw.Draw(card)
     draw.rounded_rectangle((24, 24, 1176, 736), radius=26, fill='#1a2130')

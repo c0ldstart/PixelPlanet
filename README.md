@@ -66,7 +66,7 @@ Civilizations on each planet type now draw from distinct settlement, livelihood,
 
 ## Cities and landmarks
 
-The viewer places up to three cities and two landmarks on suitable land. Select a gold city or mint landmark marker to read about it. Their positions are reproducible for the same seed, planet type, and map size; worlds with little suitable land may have fewer locations. Saved maps and world cards currently show the original map without markers.
+The viewer places up to three cities and two landmarks on suitable land. Select a gold city or mint landmark marker to read about it. Their positions are reproducible for the same seed, planet type, and map size; worlds with little suitable land may have fewer locations. Use the **Include city and landmark markers in exports** checkbox to add markers to saved maps and world cards (requires Pillow).
 
 Select a city to explore its population, specialty, architecture, and local custom in the World notes panel. Select **World notes** to return to the planet, or **History** to jump to its timeline. City details are fictional and reproducible for the same seed, type, and map size.
 
@@ -83,3 +83,5 @@ In the desktop viewer, select **Save world** to keep the currently displayed pla
 Choose ocean, forest, toxic, alien, or crystal in the desktop viewer or with `--type`. Each type has its own colors, civilizations, city specialties, and landmarks. Ocean worlds use a lower land threshold. The other types currently change the palette and world flavor, not terrain physics.
 
 Every world gets a simple seeded geometric civilization flag in the viewer and on newly exported world cards. Flags are generated from the seed and planet type; older gallery snapshots receive a flag when reopened. World-card export still requires the optional Pillow package.
+
+The gallery supports searching by name or seed, a preview of the selected map, and deleting saved worlds after confirmation. Marker export uses Pillow (`python -m pip install Pillow`); unmarked map export works without it.

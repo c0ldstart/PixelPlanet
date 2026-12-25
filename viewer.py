@@ -36,6 +36,7 @@ class PlanetViewer:
         self.seed = tk.StringVar()
         self.planet_type = tk.StringVar(value='earthlike')
         self.status = tk.StringVar(value='Ready')
+        self.export_markers = tk.BooleanVar(value=False)
 
         style = ttk.Style(root)
         style.theme_use('clam')
@@ -76,6 +77,9 @@ class PlanetViewer:
         tk.Label(flag_row, text='Civilization flag', bg=PANEL, fg=MUTED, font=('Segoe UI', 9)).pack(side='left', padx=(0, 8))
         self.flag_canvas = tk.Canvas(flag_row, width=72, height=48, bg=PANEL, highlightthickness=0)
         self.flag_canvas.pack(side='left')
+        tk.Checkbutton(map_panel, text='Include city and landmark markers in exports', variable=self.export_markers,
+                       bg=PANEL, fg=TEXT, selectcolor=FIELD, activebackground=PANEL, activeforeground=TEXT,
+                       highlightthickness=0).pack(anchor='w', pady=(8, 0))
         map_actions = tk.Frame(map_panel, bg=PANEL)
         map_actions.pack(fill='x', pady=(12, 0))
         self.button(map_actions, 'Save map', self.save).pack(side='left', padx=(0, 8))
@@ -220,7 +224,15 @@ class PlanetViewer:
                                               parent=self.root)
         if target:
             try:
-                shutil.copyfile(self.image_path, target)
+                if self.export_markers.get():
+                    try:
+                        from marker_export import map_with_markers
+                    except ImportError:
+                        messagebox.showerror('Pillow required', 'Install Pillow to export markers:\npython -m pip install Pillow', parent=self.root)
+                        return
+                    map_with_markers(self.image_path, self.locations).save(target, format='PNG')
+                else:
+                    shutil.copyfile(self.image_path, target)
                 self.status.set(f'Saved {Path(target).name}')
             except OSError as exc:
                 messagebox.showerror('Could not save image', str(exc), parent=self.root)
@@ -239,7 +251,8 @@ class PlanetViewer:
                                               parent=self.root)
         if target:
             try:
-                export_card(self.image_path, self.current_description, target, self.current_seed, self.current_type)
+                export_card(self.image_path, self.current_description, target, self.current_seed, self.current_type,
+                            self.locations if self.export_markers.get() else None)
                 self.status.set(f'Saved {Path(target).name}')
             except (OSError, ValueError) as exc:
                 messagebox.showerror('Could not export card', str(exc), parent=self.root)
@@ -255,37 +268,71 @@ class PlanetViewer:
             messagebox.showerror('Could not save world', str(exc), parent=self.root)
 
     def open_gallery(self):
-        try:
-            worlds = list_worlds()
-        except OSError as exc:
-            messagebox.showerror('Could not open gallery', str(exc), parent=self.root)
-            return
         window = tk.Toplevel(self.root)
         window.title('Planet gallery')
         window.configure(bg=BG)
-        window.geometry('500x360')
+        window.geometry('660x460')
         frame = tk.Frame(window, bg=BG, padx=20, pady=20)
         frame.pack(fill='both', expand=True)
         tk.Label(frame, text='Planet gallery', bg=BG, fg=TEXT, font=('Segoe UI', 16)).pack(anchor='w')
-        tk.Label(frame, text='Choose a saved world to revisit', bg=BG, fg=MUTED).pack(anchor='w', pady=(4, 12))
-        entries = tk.Listbox(frame, bg=FIELD, fg=TEXT, selectbackground='#465a50',
-                             selectforeground=TEXT, relief='flat', font=('Segoe UI', 10))
-        entries.pack(fill='both', expand=True)
-        for _, name, planet_type, seed in worlds:
-            entries.insert('end', f'{name}  /  {planet_type.capitalize()}  /  Seed {seed}')
-        if not worlds:
-            tk.Label(frame, text='No saved worlds yet. Generate one and choose Save world.',
-                     bg=BG, fg=MUTED, wraplength=420).pack(anchor='w', pady=(8, 0))
+        tk.Label(frame, text='Search by planet name or seed', bg=BG, fg=MUTED).pack(anchor='w', pady=(4, 4))
+        query = tk.StringVar()
+        tk.Entry(frame, textvariable=query, bg=FIELD, fg=TEXT, insertbackground=TEXT,
+                 relief='flat', font=('Segoe UI', 11)).pack(fill='x', ipady=6, pady=(0, 12))
+        body = tk.Frame(frame, bg=BG)
+        body.pack(fill='both', expand=True)
+        entries = tk.Listbox(body, bg=FIELD, fg=TEXT, selectbackground='#465a50',
+                             selectforeground=TEXT, relief='flat', font=('Segoe UI', 10), exportselection=False)
+        entries.pack(side='left', fill='both', expand=True)
+        scroll = ttk.Scrollbar(body, command=entries.yview)
+        entries.configure(yscrollcommand=scroll.set)
+        scroll.pack(side='left', fill='y')
+        preview = tk.Label(body, bg=BG, fg=MUTED, text='Select a world', width=23)
+        preview.pack(side='right', padx=(16, 0))
+        filtered = []
 
-        def open_selected(event=None):
+        def refresh(*args):
+            nonlocal filtered
+            try:
+                worlds = list_worlds()
+            except OSError as exc:
+                messagebox.showerror('Could not open gallery', str(exc), parent=window)
+                return
+            needle = query.get().strip().casefold()
+            filtered = [item for item in worlds if needle in item[1].casefold() or needle in str(item[3])]
+            entries.delete(0, 'end')
+            for _, name, planet_type, seed in filtered:
+                entries.insert('end', f'{name}  /  {planet_type.capitalize()}  /  Seed {seed}')
+            preview.configure(image='', text='Select a world' if filtered else 'No matching worlds')
+            preview.image = None
+
+        def selected_path():
             selected = entries.curselection()
-            if not selected:
+            return filtered[selected[0]][0] if selected else None
+
+        def show_preview(event=None):
+            path = selected_path()
+            if path is None:
                 return
             try:
-                world = load_world(worlds[selected[0]][0])
+                import base64
+                world = load_world(path)
+                original = tk.PhotoImage(data=base64.b64encode(world['png']))
+                preview.image = original.subsample(max(1, (original.width() + 127) // 128),
+                                                   max(1, (original.height() + 127) // 128))
+                preview.configure(image=preview.image, text='')
+            except (OSError, ValueError, KeyError, tk.TclError) as exc:
+                preview.configure(image='', text='Preview unavailable')
+                preview.image = None
+
+        def open_selected(event=None):
+            path = selected_path()
+            if path is None:
+                return
+            try:
+                world = load_world(path)
                 if world['type'] not in PLANET_TYPES:
                     raise ValueError('Unknown planet type')
-                # Decode the snapshot before replacing the current preview.
                 import base64
                 image = tk.PhotoImage(data=base64.b64encode(world['png']))
                 self.image_path.write_bytes(world['png'])
@@ -296,9 +343,31 @@ class PlanetViewer:
             window.destroy()
             self.status.set('Saved world opened')
 
-        self.button(frame, 'Open world', open_selected, True).pack(anchor='e', pady=(12, 0))
+        def delete_selected():
+            path = selected_path()
+            if path is None:
+                return
+            index = entries.curselection()[0]
+            name = filtered[index][1]
+            if not messagebox.askyesno('Delete saved world', f'Delete {name} from your gallery? This cannot be undone.', parent=window):
+                return
+            try:
+                path.unlink()
+            except OSError as exc:
+                messagebox.showerror('Could not delete world', str(exc), parent=window)
+                return
+            refresh()
+            self.status.set('Saved world deleted')
+
+        controls = tk.Frame(frame, bg=BG)
+        controls.pack(fill='x', pady=(12, 0))
+        self.button(controls, 'Delete world', delete_selected).pack(side='left')
+        self.button(controls, 'Open world', open_selected, True).pack(side='right')
+        query.trace_add('write', refresh)
+        entries.bind('<<ListboxSelect>>', show_preview)
         entries.bind('<Double-Button-1>', open_selected)
         entries.bind('<Return>', open_selected)
+        refresh()
 
     def close(self):
         self.root.destroy()
