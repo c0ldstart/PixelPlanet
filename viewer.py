@@ -7,6 +7,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from pixelplanet import PLANET_TYPES, generate
+from gallery import save_world, load_world, list_worlds
 
 BG = '#141415'
 PANEL = '#1d1d1f'
@@ -27,6 +28,7 @@ class PlanetViewer:
         self.image_path = Path(self.temp.name) / 'preview.png'
         self.image = None
         self.current_seed = None
+        self.current_type = None
         self.history = ''
         self.locations = []
         self.current_description = ''
@@ -71,7 +73,9 @@ class PlanetViewer:
         map_actions = tk.Frame(map_panel, bg=PANEL)
         map_actions.pack(fill='x', pady=(12, 0))
         self.button(map_actions, 'Save map', self.save).pack(side='left', padx=(0, 8))
-        self.button(map_actions, 'Export world card', self.save_card).pack(side='left')
+        self.button(map_actions, 'Export world card', self.save_card).pack(side='left', padx=(0, 8))
+        self.button(map_actions, 'Save world', self.save_to_gallery).pack(side='left', padx=(0, 8))
+        self.button(map_actions, 'Gallery', self.open_gallery).pack(side='left')
 
         side = tk.Frame(content, bg=PANEL, width=292, padx=20, pady=20)
         side.grid(row=0, column=1, sticky='ns')
@@ -135,8 +139,13 @@ class PlanetViewer:
         except (OSError, tk.TclError) as exc:
             messagebox.showerror('Could not generate planet', str(exc), parent=self.root)
             return
+        self.display_world(seed, self.planet_type.get(), description, locations, image)
+
+    def display_world(self, seed, planet_type, description, locations, image):
         self.image = image
         self.current_seed = seed
+        self.current_type = planet_type
+        self.planet_type.set(planet_type)
         self.current_description = description
         self.seed.set(str(seed))
         self.locations = locations
@@ -151,8 +160,8 @@ class PlanetViewer:
         self.world_lines = lines
         self.show_world_notes()
         name = next((line.partition(': ')[2] for line in lines if line.startswith('Planet: ')), 'Unknown')
-        self.record.set(f'{name}  /  {self.planet_type.get().capitalize()}  /  Seed {seed}')
-        self.status.set(f'Generated seed {seed} - {self.planet_type.get().capitalize()}')
+        self.record.set(f'{name}  /  {planet_type.capitalize()}  /  Seed {seed}')
+        self.status.set(f'Generated seed {seed} - {planet_type.capitalize()}')
 
     def select_location(self, event):
         nearby = [item for item in self.locations
@@ -225,6 +234,62 @@ class PlanetViewer:
                 self.status.set(f'Saved {Path(target).name}')
             except (OSError, ValueError) as exc:
                 messagebox.showerror('Could not export card', str(exc), parent=self.root)
+
+    def save_to_gallery(self):
+        if self.image is None:
+            return
+        try:
+            save_world(self.current_seed, self.current_type, self.current_description,
+                       self.locations, self.image_path.read_bytes())
+            self.status.set('World saved to gallery')
+        except (OSError, ValueError) as exc:
+            messagebox.showerror('Could not save world', str(exc), parent=self.root)
+
+    def open_gallery(self):
+        try:
+            worlds = list_worlds()
+        except OSError as exc:
+            messagebox.showerror('Could not open gallery', str(exc), parent=self.root)
+            return
+        window = tk.Toplevel(self.root)
+        window.title('Planet gallery')
+        window.configure(bg=BG)
+        window.geometry('500x360')
+        frame = tk.Frame(window, bg=BG, padx=20, pady=20)
+        frame.pack(fill='both', expand=True)
+        tk.Label(frame, text='Planet gallery', bg=BG, fg=TEXT, font=('Segoe UI', 16)).pack(anchor='w')
+        tk.Label(frame, text='Choose a saved world to revisit', bg=BG, fg=MUTED).pack(anchor='w', pady=(4, 12))
+        entries = tk.Listbox(frame, bg=FIELD, fg=TEXT, selectbackground='#465a50',
+                             selectforeground=TEXT, relief='flat', font=('Segoe UI', 10))
+        entries.pack(fill='both', expand=True)
+        for _, name, planet_type, seed in worlds:
+            entries.insert('end', f'{name}  /  {planet_type.capitalize()}  /  Seed {seed}')
+        if not worlds:
+            tk.Label(frame, text='No saved worlds yet. Generate one and choose Save world.',
+                     bg=BG, fg=MUTED, wraplength=420).pack(anchor='w', pady=(8, 0))
+
+        def open_selected(event=None):
+            selected = entries.curselection()
+            if not selected:
+                return
+            try:
+                world = load_world(worlds[selected[0]][0])
+                if world['type'] not in PLANET_TYPES:
+                    raise ValueError('Unknown planet type')
+                # Decode the snapshot before replacing the current preview.
+                import base64
+                image = tk.PhotoImage(data=base64.b64encode(world['png']))
+                self.image_path.write_bytes(world['png'])
+                self.display_world(world['seed'], world['type'], world['description'], world['locations'], image)
+            except (OSError, ValueError, KeyError, tk.TclError) as exc:
+                messagebox.showerror('Could not open world', str(exc), parent=window)
+                return
+            window.destroy()
+            self.status.set('Saved world opened')
+
+        self.button(frame, 'Open world', open_selected, True).pack(anchor='e', pady=(12, 0))
+        entries.bind('<Double-Button-1>', open_selected)
+        entries.bind('<Return>', open_selected)
 
     def close(self):
         self.root.destroy()

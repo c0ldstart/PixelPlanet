@@ -73,3 +73,7 @@ Select a city to explore its population, specialty, architecture, and local cust
 ## World discoveries
 
 Select a landmark on the map to reveal a short fictional discovery in World notes. The story is reproducible for the same seed, planet type, and map size.
+
+## Planet gallery
+
+In the desktop viewer, select **Save world** to keep the currently displayed planet, then select **Gallery** to reopen it. The snapshot includes the map, world notes, history, city details, and discoveries. Saved worlds are stored locally in `~/.pixelplanet/gallery`; saving the same world twice creates two entries. The gallery is local to your computer.
