@@ -6,3 +6,34 @@ venv/
 
 # Default generated map
 planet.png
+
+# Environment variables and local configuration
+.env
+.env.*
+*.env
+.envrc
+*.local
+config.local.*
+settings.local.*
+
+# Credentials and secrets
+credentials.json
+credentials.*.json
+secrets.json
+secrets.yaml
+secrets.yml
+secrets.toml
+secrets.ini
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+.aws/
+.ssh/
+.netrc
+.pypirc
+.npmrc
