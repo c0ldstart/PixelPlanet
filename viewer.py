@@ -1,4 +1,4 @@
-"""Desktop viewer for PixelPlanet. Requires Python with Tkinter."""
+"""PixelPlanet desktop viewer. Requires Python with Tkinter."""
 import random
 import shutil
 import tempfile
@@ -8,53 +8,114 @@ from tkinter import filedialog, messagebox, ttk
 
 from pixelplanet import PLANET_TYPES, generate
 
+BG = '#10141e'
+PANEL = '#1a2130'
+FIELD = '#252e40'
+TEXT = '#eff3f6'
+MUTED = '#aebbd0'
+ACCENT = '#a6edc4'
+
 
 class PlanetViewer:
     def __init__(self, root):
         self.root = root
-        self.root.title('PixelPlanet')
-        self.root.resizable(False, False)
+        root.title('PixelPlanet')
+        root.configure(bg=BG)
+        root.resizable(False, False)
         self.temp = tempfile.TemporaryDirectory(prefix='pixelplanet-')
         self.image_path = Path(self.temp.name) / 'preview.png'
         self.image = None
+        self.current_seed = None
         self.seed = tk.StringVar()
         self.planet_type = tk.StringVar(value='earthlike')
+        self.status = tk.StringVar(value='Ready')
 
-        frame = ttk.Frame(root, padding=16)
-        frame.grid(sticky='nsew')
-        controls = ttk.Frame(frame)
-        controls.grid(row=0, column=0, sticky='ew', pady=(0, 12))
-        ttk.Label(controls, text='Seed:').pack(side='left')
-        ttk.Entry(controls, textvariable=self.seed, width=16).pack(side='left', padx=8)
-        ttk.Button(controls, text='Generate', command=self.generate_seed).pack(side='left', padx=(0, 6))
-        ttk.Button(controls, text='Random planet', command=self.generate_random).pack(side='left', padx=(0, 6))
-        ttk.Button(controls, text='Save PNG', command=self.save).pack(side='left')
-        type_controls = ttk.Frame(frame)
-        type_controls.grid(row=1, column=0, sticky='w', pady=(0, 10))
-        ttk.Label(type_controls, text='Planet type:').pack(side='left')
-        ttk.Combobox(type_controls, textvariable=self.planet_type, values=list(PLANET_TYPES), state='readonly', width=14).pack(side='left', padx=8)
-        self.preview = ttk.Label(frame)
-        self.preview.grid(row=2, column=0)
-        self.details = ttk.Label(frame, justify='left', padding=(0, 12, 0, 0))
-        self.details.grid(row=3, column=0, sticky='w')
-        self.root.protocol('WM_DELETE_WINDOW', self.close)
+        style = ttk.Style(root)
+        style.theme_use('clam')
+        style.configure('Planet.TCombobox', fieldbackground=FIELD, background=FIELD,
+                        foreground=TEXT, arrowcolor=TEXT, bordercolor=FIELD,
+                        padding=8, font=('Segoe UI', 10))
+        style.map('Planet.TCombobox', fieldbackground=[('readonly', FIELD)],
+                  foreground=[('readonly', TEXT)], selectbackground=[('readonly', FIELD)],
+                  selectforeground=[('readonly', TEXT)])
+        root.option_add('*TCombobox*Listbox.background', FIELD)
+        root.option_add('*TCombobox*Listbox.foreground', TEXT)
+        root.option_add('*TCombobox*Listbox.selectBackground', '#465a6a')
+
+        shell = tk.Frame(root, bg=BG, padx=24, pady=20)
+        shell.pack(fill='both', expand=True)
+        header = tk.Frame(shell, bg=BG)
+        header.pack(fill='x', pady=(0, 18))
+        tk.Label(header, text='PixelPlanet', bg=BG, fg=TEXT,
+                 font=('Segoe UI', 22, 'bold')).pack(anchor='w')
+        tk.Label(header, text='Generate a world. Explore its story.', bg=BG, fg=MUTED,
+                 font=('Segoe UI', 10)).pack(anchor='w', pady=(2, 0))
+
+        content = tk.Frame(shell, bg=BG)
+        content.pack()
+        map_panel = tk.Frame(content, bg=PANEL, padx=12, pady=12)
+        map_panel.grid(row=0, column=0, sticky='n', padx=(0, 16))
+        self.preview = tk.Label(map_panel, bg=FIELD, width=512, height=512)
+        self.preview.pack()
+        self.preview.configure(width=0, height=0)
+
+        side = tk.Frame(content, bg=PANEL, width=310, height=536, padx=20, pady=18)
+        side.grid(row=0, column=1, sticky='nsew')
+        side.grid_propagate(False)
+        side.columnconfigure(0, weight=1)
+        tk.Label(side, text='CREATE A WORLD', bg=PANEL, fg=MUTED,
+                 font=('Segoe UI', 9, 'bold')).grid(row=0, column=0, sticky='w')
+        tk.Label(side, text='Planet type', bg=PANEL, fg=TEXT,
+                 font=('Segoe UI', 10)).grid(row=1, column=0, sticky='w', pady=(14, 5))
+        ttk.Combobox(side, textvariable=self.planet_type, values=list(PLANET_TYPES),
+                     state='readonly', style='Planet.TCombobox').grid(row=2, column=0, sticky='ew')
+        tk.Label(side, text='Seed', bg=PANEL, fg=TEXT,
+                 font=('Segoe UI', 10)).grid(row=3, column=0, sticky='w', pady=(12, 5))
+        entry = tk.Entry(side, textvariable=self.seed, bg=FIELD, fg=TEXT, insertbackground=TEXT,
+                         relief='flat', font=('Segoe UI', 11), highlightthickness=1,
+                         highlightbackground=FIELD, highlightcolor=ACCENT)
+        entry.grid(row=4, column=0, sticky='ew', ipady=8)
+        entry.bind('<Return>', lambda event: self.generate_seed())
+        self.button(side, 'Generate planet', self.generate_seed, True).grid(row=5, column=0, sticky='ew', pady=(14, 6))
+        self.button(side, 'Surprise me', self.generate_random).grid(row=6, column=0, sticky='ew')
+        self.button(side, 'Save PNG', self.save).grid(row=7, column=0, sticky='ew', pady=(6, 0))
+        tk.Frame(side, bg='#394355', height=1).grid(row=8, column=0, sticky='ew', pady=16)
+        tk.Label(side, text='WORLD DETAILS', bg=PANEL, fg=MUTED,
+                 font=('Segoe UI', 9, 'bold')).grid(row=9, column=0, sticky='w')
+        self.details = tk.Label(side, text='', bg=PANEL, fg=TEXT, justify='left', anchor='nw',
+                                wraplength=270, font=('Segoe UI', 10))
+        self.details.grid(row=10, column=0, sticky='nw', pady=(8, 0))
+        tk.Label(shell, textvariable=self.status, bg=BG, fg=MUTED,
+                 font=('Segoe UI', 9)).pack(anchor='w', pady=(12, 0))
+        root.protocol('WM_DELETE_WINDOW', self.close)
         self.generate_random()
+
+    def button(self, parent, label, command, primary=False):
+        return tk.Button(parent, text=label, command=command, relief='flat', cursor='hand2',
+                         bg=ACCENT if primary else FIELD, fg=BG if primary else TEXT,
+                         activebackground='#c0f5d5' if primary else '#39485c',
+                         activeforeground=BG if primary else TEXT,
+                         font=('Segoe UI', 10, 'bold'), pady=8, highlightthickness=0)
 
     def generate_seed(self):
         try:
             seed = int(self.seed.get().strip())
         except ValueError:
-            messagebox.showerror('Invalid seed', 'Enter a whole number for the seed.')
+            messagebox.showerror('Invalid seed', 'Enter a whole number for the seed.', parent=self.root)
             return
         try:
             description = generate(seed, 128, 4, self.image_path, self.planet_type.get())
-            self.image = tk.PhotoImage(file=str(self.image_path))
+            image = tk.PhotoImage(file=str(self.image_path))
         except (OSError, tk.TclError) as exc:
-            messagebox.showerror('Could not generate planet', str(exc))
+            messagebox.showerror('Could not generate planet', str(exc), parent=self.root)
             return
+        self.image = image
+        self.current_seed = seed
         self.seed.set(str(seed))
         self.preview.configure(image=self.image)
-        self.details.configure(text='\n'.join(line for line in description.splitlines() if not line.startswith('Map: ')))
+        self.details.configure(text='\n'.join(line for line in description.splitlines()
+                                              if not line.startswith(('Map: ', 'Seed: '))))
+        self.status.set(f'Generated seed {seed} · {self.planet_type.get().capitalize()}')
 
     def generate_random(self):
         self.seed.set(str(random.SystemRandom().randrange(1_000_000_000)))
@@ -65,12 +126,14 @@ class PlanetViewer:
             return
         target = filedialog.asksaveasfilename(title='Save planet', defaultextension='.png',
                                               filetypes=[('PNG image', '*.png')],
-                                              initialfile=f'planet-{self.seed.get()}.png')
+                                              initialfile=f'planet-{self.current_seed}.png',
+                                              parent=self.root)
         if target:
             try:
                 shutil.copyfile(self.image_path, target)
+                self.status.set(f'Saved {Path(target).name}')
             except OSError as exc:
-                messagebox.showerror('Could not save image', str(exc))
+                messagebox.showerror('Could not save image', str(exc), parent=self.root)
 
     def close(self):
         self.root.destroy()
