@@ -8,12 +8,12 @@ from tkinter import filedialog, messagebox, ttk
 
 from pixelplanet import PLANET_TYPES, generate
 
-BG = '#10141e'
-PANEL = '#1a2130'
-FIELD = '#252e40'
-TEXT = '#eff3f6'
-MUTED = '#aebbd0'
-ACCENT = '#a6edc4'
+BG = '#141415'
+PANEL = '#1d1d1f'
+FIELD = '#2b2b2d'
+TEXT = '#f0eee9'
+MUTED = '#b2b0aa'
+ACCENT = '#b9d8bf'
 
 
 class PlanetViewer:
@@ -21,7 +21,8 @@ class PlanetViewer:
         self.root = root
         root.title('PixelPlanet')
         root.configure(bg=BG)
-        root.resizable(False, False)
+        root.resizable(True, True)
+        root.minsize(850, 660)
         self.temp = tempfile.TemporaryDirectory(prefix='pixelplanet-')
         self.image_path = Path(self.temp.name) / 'preview.png'
         self.image = None
@@ -47,48 +48,61 @@ class PlanetViewer:
         shell = tk.Frame(root, bg=BG, padx=24, pady=20)
         shell.pack(fill='both', expand=True)
         header = tk.Frame(shell, bg=BG)
-        header.pack(fill='x', pady=(0, 18))
+        header.pack(fill='x', pady=(0, 16))
         tk.Label(header, text='PixelPlanet', bg=BG, fg=TEXT,
-                 font=('Segoe UI', 22, 'bold')).pack(anchor='w')
-        tk.Label(header, text='Generate a world. Explore its story.', bg=BG, fg=MUTED,
-                 font=('Segoe UI', 10)).pack(anchor='w', pady=(2, 0))
+                 font=('Segoe UI', 20)).pack(side='left')
+        tk.Label(header, text='A field guide to imagined worlds', bg=BG, fg=MUTED,
+                 font=('Segoe UI', 10)).pack(side='left', padx=(16, 0), pady=(6, 0))
 
         content = tk.Frame(shell, bg=BG)
-        content.pack()
-        map_panel = tk.Frame(content, bg=PANEL, padx=12, pady=12)
-        map_panel.grid(row=0, column=0, sticky='n', padx=(0, 16))
-        self.preview = tk.Label(map_panel, bg=FIELD, width=512, height=512)
-        self.preview.pack()
-        self.preview.configure(width=0, height=0)
-        self.button(map_panel, 'Export world card', self.save_card).pack(fill='x', pady=(10, 0))
+        content.pack(fill='both', expand=True)
+        content.columnconfigure(0, weight=1)
+        content.rowconfigure(0, weight=1)
+        map_panel = tk.Frame(content, bg=PANEL, padx=16, pady=16)
+        map_panel.grid(row=0, column=0, sticky='nsew', padx=(0, 16))
+        self.record = tk.StringVar(value='World record')
+        tk.Label(map_panel, textvariable=self.record, bg=PANEL, fg=MUTED,
+                 font=('Consolas', 10), anchor='w').pack(fill='x', pady=(0, 12))
+        self.preview = tk.Label(map_panel, bg=FIELD)
+        self.preview.pack(expand=True)
+        map_actions = tk.Frame(map_panel, bg=PANEL)
+        map_actions.pack(fill='x', pady=(12, 0))
+        self.button(map_actions, 'Save map', self.save).pack(side='left', padx=(0, 8))
+        self.button(map_actions, 'Export world card', self.save_card).pack(side='left')
 
-        side = tk.Frame(content, bg=PANEL, width=310, height=610, padx=20, pady=18)
-        side.grid(row=0, column=1, sticky='nsew')
+        side = tk.Frame(content, bg=PANEL, width=292, padx=20, pady=20)
+        side.grid(row=0, column=1, sticky='ns')
         side.grid_propagate(False)
         side.columnconfigure(0, weight=1)
-        tk.Label(side, text='CREATE A WORLD', bg=PANEL, fg=MUTED,
-                 font=('Segoe UI', 9, 'bold')).grid(row=0, column=0, sticky='w')
-        tk.Label(side, text='Planet type', bg=PANEL, fg=TEXT,
-                 font=('Segoe UI', 10)).grid(row=1, column=0, sticky='w', pady=(14, 5))
+        tk.Label(side, text='Create a world', bg=PANEL, fg=TEXT,
+                 font=('Segoe UI', 16)).grid(row=0, column=0, sticky='w')
+        tk.Label(side, text='Planet type', bg=PANEL, fg=MUTED,
+                 font=('Segoe UI', 10)).grid(row=1, column=0, sticky='w', pady=(16, 4))
         ttk.Combobox(side, textvariable=self.planet_type, values=list(PLANET_TYPES),
                      state='readonly', style='Planet.TCombobox').grid(row=2, column=0, sticky='ew')
-        tk.Label(side, text='Seed', bg=PANEL, fg=TEXT,
-                 font=('Segoe UI', 10)).grid(row=3, column=0, sticky='w', pady=(12, 5))
+        tk.Label(side, text='Seed', bg=PANEL, fg=MUTED,
+                 font=('Segoe UI', 10)).grid(row=3, column=0, sticky='w', pady=(12, 4))
         entry = tk.Entry(side, textvariable=self.seed, bg=FIELD, fg=TEXT, insertbackground=TEXT,
-                         relief='flat', font=('Segoe UI', 11), highlightthickness=1,
+                         relief='flat', font=('Consolas', 11), highlightthickness=1,
                          highlightbackground=FIELD, highlightcolor=ACCENT)
         entry.grid(row=4, column=0, sticky='ew', ipady=8)
         entry.bind('<Return>', lambda event: self.generate_seed())
-        self.button(side, 'Generate planet', self.generate_seed, True).grid(row=5, column=0, sticky='ew', pady=(14, 6))
+        self.button(side, 'Generate planet', self.generate_seed, True).grid(row=5, column=0, sticky='ew', pady=(16, 8))
         self.button(side, 'Surprise me', self.generate_random).grid(row=6, column=0, sticky='ew')
-        self.button(side, 'Save PNG', self.save).grid(row=7, column=0, sticky='ew', pady=(6, 0))
-        self.button(side, 'View history', self.show_history).grid(row=8, column=0, sticky='ew', pady=(6, 0))
-        tk.Frame(side, bg='#394355', height=1).grid(row=9, column=0, sticky='ew', pady=10)
-        tk.Label(side, text='WORLD DETAILS', bg=PANEL, fg=MUTED,
-                 font=('Segoe UI', 9, 'bold')).grid(row=10, column=0, sticky='w')
-        self.details = tk.Label(side, text='', bg=PANEL, fg=TEXT, justify='left', anchor='nw',
-                                wraplength=270, font=('Segoe UI', 10))
-        self.details.grid(row=11, column=0, sticky='nw', pady=(8, 0))
+        tk.Frame(side, bg='#3a3a3c', height=1).grid(row=7, column=0, sticky='ew', pady=16)
+        tk.Label(side, text='World notes', bg=PANEL, fg=TEXT,
+                 font=('Segoe UI', 14)).grid(row=8, column=0, sticky='w')
+        details_frame = tk.Frame(side, bg=PANEL)
+        details_frame.grid(row=9, column=0, sticky='nsew', pady=(8, 8))
+        side.rowconfigure(9, weight=1)
+        self.details = tk.Text(details_frame, bg=PANEL, fg=TEXT, relief='flat', borderwidth=0,
+                               wrap='word', font=('Segoe UI', 10), height=6,
+                               highlightthickness=0, cursor='arrow', state='disabled')
+        scrollbar = ttk.Scrollbar(details_frame, command=self.details.yview)
+        self.details.configure(yscrollcommand=scrollbar.set)
+        self.details.pack(side='left', fill='both', expand=True)
+        scrollbar.pack(side='right', fill='y')
+        self.button(side, 'View history', self.show_history).grid(row=10, column=0, sticky='ew')
         tk.Label(shell, textvariable=self.status, bg=BG, fg=MUTED,
                  font=('Segoe UI', 9)).pack(anchor='w', pady=(12, 0))
         root.protocol('WM_DELETE_WINDOW', self.close)
@@ -99,7 +113,8 @@ class PlanetViewer:
                          bg=ACCENT if primary else FIELD, fg=BG if primary else TEXT,
                          activebackground='#c0f5d5' if primary else '#39485c',
                          activeforeground=BG if primary else TEXT,
-                         font=('Segoe UI', 10, 'bold'), pady=8, highlightthickness=0)
+                         font=('Segoe UI', 10), padx=12, pady=8, highlightthickness=1,
+                         highlightbackground=FIELD, highlightcolor=ACCENT)
 
     def generate_seed(self):
         try:
@@ -119,9 +134,14 @@ class PlanetViewer:
         self.seed.set(str(seed))
         self.preview.configure(image=self.image)
         summary, _, self.history = description.partition('\nHistory:\n')
-        self.details.configure(text='\n'.join(line for line in summary.splitlines()
-                                              if not line.startswith(('Map: ', 'Seed: '))))
-        self.status.set(f'Generated seed {seed} · {self.planet_type.get().capitalize()}')
+        lines = [line for line in summary.splitlines() if not line.startswith(('Map: ', 'Seed: '))]
+        self.details.configure(state='normal')
+        self.details.delete('1.0', 'end')
+        self.details.insert('1.0', '\n\n'.join(lines))
+        self.details.configure(state='disabled')
+        name = next((line.partition(': ')[2] for line in lines if line.startswith('Planet: ')), 'Unknown')
+        self.record.set(f'{name}  /  {self.planet_type.get().capitalize()}  /  Seed {seed}')
+        self.status.set(f'Generated seed {seed} - {self.planet_type.get().capitalize()}')
 
     def show_history(self):
         if self.history:
