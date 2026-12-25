@@ -27,3 +27,13 @@ python pixelplanet.py --seed 4821 --size 128 --scale 4 --output myplanet.png
 ```
 
 Run `python pixelplanet.py --help` to see all options. Existing output files are overwritten. Civilizations are generated descriptions; they are not simulations.
+
+## Desktop viewer
+
+For a visual preview, run:
+
+```powershell
+python viewer.py
+```
+
+Click **Random planet** for a new world, enter a whole-number seed and click **Generate** to revisit one, or click **Save PNG** to save the current map. The viewer requires Tkinter, included with many Python installations; on some systems it needs to be installed separately. The original command-line generator still works as described above.
