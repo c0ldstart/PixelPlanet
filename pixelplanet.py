@@ -103,7 +103,41 @@ def generate_history(seed, planet_type, people):
     return '\n'.join(f'Year {year}: {event}' for year, event in zip(years, events))
 
 
-def generate(seed, size, scale, output, planet_type='legacy'):
+def generate_locations(seed, planet_type, size, land_tiles):
+    """Place named locations on non-polar land with deterministic spacing."""
+    rng = random.Random(f'pixelplanet-locations-v1:{seed}:{planet_type}:{size}')
+    candidates = list(land_tiles)
+    rng.shuffle(candidates)
+    names = ['Alder', 'Briar', 'Cinder', 'Dawn', 'Elder', 'Frost', 'Grove', 'Haven', 'Ivory', 'Juniper', 'Kestrel', 'Lumen', 'Morrow', 'North', 'Opal', 'River', 'Stone', 'Vale']
+    rng.shuffle(names)
+    landmarks = {
+        'earthlike': [('Ancient Grove', 'An old grove where travelers leave small offerings.'), ('Standing Stones', 'Weathered stones mark a gathering place.')],
+        'desert': [('Sunstone Arch', 'A natural arch rises above the desert.'), ('Ancient Well', 'A historic well offers shelter to travelers.')],
+        'frozen': [('Ice Pillars', 'Tall formations of ice catch the pale light.'), ('Old Observatory', 'An abandoned lookout once tracked the winter sky.')],
+        'volcanic': [('Obsidian Ridge', 'A dark ridge of volcanic glass crosses the landscape.'), ('Old Forge', 'A ruined forge stands among ancient basalt.')],
+        'legacy': [('Standing Stones', 'Weathered stones mark a gathering place.'), ('Old Observatory', 'An abandoned lookout once tracked the sky.')],
+    }
+    landmark_pool = list(landmarks[planet_type])
+    rng.shuffle(landmark_pool)
+    chosen = []
+    min_distance = max(4, size // 8)
+    for x, y in candidates:
+        if any((x-item['x'])**2 + (y-item['y'])**2 < min_distance**2 for item in chosen):
+            continue
+        index = len(chosen)
+        if index < 3:
+            name = names[index] + rng.choice(['hold', 'haven', 'port', 'stead'])
+            kind, description = 'City', 'A settlement where people gather, trade, and share stories.'
+        else:
+            name, description = landmark_pool[index - 3]
+            kind = 'Landmark'
+        chosen.append({'x': x, 'y': y, 'kind': kind, 'name': name, 'description': description})
+        if len(chosen) == 5:
+            break
+    return chosen
+
+
+def generate(seed, size, scale, output, planet_type='legacy', locations=None):
     if planet_type != 'legacy' and planet_type not in PLANET_TYPES:
         raise ValueError(f'Unknown planet type: {planet_type}')
     rng = random.Random(seed)
@@ -115,10 +149,13 @@ def generate(seed, size, scale, output, planet_type='legacy'):
         palette = PLANET_TYPES[planet_type][0]
     layers = [(noise(rng, size, size, cell), weight) for cell, weight in [(32, .55), (16, .28), (8, .12), (4, .05)]]
     pixels = []
+    land_tiles = []
     for y in range(size):
         for x in range(size):
             v = sum(layer[y * size + x] * weight for layer, weight in layers)
             polar = abs(2 * y / (size - 1) - 1)
+            if v >= .49 and polar <= .84:
+                land_tiles.append((x, y))
             if v < .35: color = palette[0]
             elif v < .46: color = palette[1]
             elif polar > .84: color = palette[6]
@@ -135,6 +172,8 @@ def generate(seed, size, scale, output, planet_type='legacy'):
         for _ in range(scale):
             enlarged.extend(row)
     png(output, size * scale, size * scale, enlarged)
+    if locations is not None:
+        locations[:] = generate_locations(seed, planet_type, size, land_tiles)
     def name():
         return (rng.choice(['ve','or','za','ka','lu','no','ae','thi']) + rng.choice(['ra','lyn','var','ria','nia','ron','tis'])).capitalize()
     planet, people = name(), name()

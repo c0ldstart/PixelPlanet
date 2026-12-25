@@ -28,6 +28,7 @@ class PlanetViewer:
         self.image = None
         self.current_seed = None
         self.history = ''
+        self.locations = []
         self.current_description = ''
         self.seed = tk.StringVar()
         self.planet_type = tk.StringVar(value='earthlike')
@@ -63,8 +64,10 @@ class PlanetViewer:
         self.record = tk.StringVar(value='World record')
         tk.Label(map_panel, textvariable=self.record, bg=PANEL, fg=MUTED,
                  font=('Consolas', 10), anchor='w').pack(fill='x', pady=(0, 12))
-        self.preview = tk.Label(map_panel, bg=FIELD)
+        self.preview = tk.Canvas(map_panel, bg=FIELD, width=512, height=512, highlightthickness=0)
         self.preview.pack(expand=True)
+        self.preview.bind('<Button-1>', self.select_location)
+        tk.Label(map_panel, text='Gold: city   /   Mint: landmark   -   select a marker', bg=PANEL, fg=MUTED, font=('Segoe UI', 9)).pack(pady=(8, 0))
         map_actions = tk.Frame(map_panel, bg=PANEL)
         map_actions.pack(fill='x', pady=(12, 0))
         self.button(map_actions, 'Save map', self.save).pack(side='left', padx=(0, 8))
@@ -123,7 +126,8 @@ class PlanetViewer:
             messagebox.showerror('Invalid seed', 'Enter a whole number for the seed.', parent=self.root)
             return
         try:
-            description = generate(seed, 128, 4, self.image_path, self.planet_type.get())
+            locations = []
+            description = generate(seed, 128, 4, self.image_path, self.planet_type.get(), locations)
             image = tk.PhotoImage(file=str(self.image_path))
         except (OSError, tk.TclError) as exc:
             messagebox.showerror('Could not generate planet', str(exc), parent=self.root)
@@ -132,7 +136,13 @@ class PlanetViewer:
         self.current_seed = seed
         self.current_description = description
         self.seed.set(str(seed))
-        self.preview.configure(image=self.image)
+        self.locations = locations
+        self.preview.delete('all')
+        self.preview.create_image(0, 0, image=self.image, anchor='nw')
+        for location in self.locations:
+            x, y = location['x'] * 4 + 2, location['y'] * 4 + 2
+            color = '#f9e3aa' if location['kind'] == 'City' else '#a8e6df'
+            self.preview.create_oval(x-5, y-5, x+5, y+5, fill=color, outline='#181818', width=2)
         summary, _, self.history = description.partition('\nHistory:\n')
         lines = [line for line in summary.splitlines() if not line.startswith(('Map: ', 'Seed: '))]
         self.details.configure(state='normal')
@@ -146,6 +156,13 @@ class PlanetViewer:
         name = next((line.partition(': ')[2] for line in lines if line.startswith('Planet: ')), 'Unknown')
         self.record.set(f'{name}  /  {self.planet_type.get().capitalize()}  /  Seed {seed}')
         self.status.set(f'Generated seed {seed} - {self.planet_type.get().capitalize()}')
+
+    def select_location(self, event):
+        nearby = [item for item in self.locations
+                  if (event.x - (item['x'] * 4 + 2)) ** 2 + (event.y - (item['y'] * 4 + 2)) ** 2 <= 100]
+        if nearby:
+            item = min(nearby, key=lambda place: (event.x - (place['x'] * 4 + 2)) ** 2 + (event.y - (place['y'] * 4 + 2)) ** 2)
+            messagebox.showinfo(f"{item['kind']}: {item['name']}", item['description'], parent=self.root)
 
     def show_history(self):
         if self.history:
