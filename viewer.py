@@ -26,6 +26,7 @@ class PlanetViewer:
         self.image_path = Path(self.temp.name) / 'preview.png'
         self.image = None
         self.current_seed = None
+        self.history = ''
         self.seed = tk.StringVar()
         self.planet_type = tk.StringVar(value='earthlike')
         self.status = tk.StringVar(value='Ready')
@@ -59,7 +60,7 @@ class PlanetViewer:
         self.preview.pack()
         self.preview.configure(width=0, height=0)
 
-        side = tk.Frame(content, bg=PANEL, width=310, height=536, padx=20, pady=18)
+        side = tk.Frame(content, bg=PANEL, width=310, height=610, padx=20, pady=18)
         side.grid(row=0, column=1, sticky='nsew')
         side.grid_propagate(False)
         side.columnconfigure(0, weight=1)
@@ -79,12 +80,13 @@ class PlanetViewer:
         self.button(side, 'Generate planet', self.generate_seed, True).grid(row=5, column=0, sticky='ew', pady=(14, 6))
         self.button(side, 'Surprise me', self.generate_random).grid(row=6, column=0, sticky='ew')
         self.button(side, 'Save PNG', self.save).grid(row=7, column=0, sticky='ew', pady=(6, 0))
-        tk.Frame(side, bg='#394355', height=1).grid(row=8, column=0, sticky='ew', pady=16)
+        self.button(side, 'View history', self.show_history).grid(row=8, column=0, sticky='ew', pady=(6, 0))
+        tk.Frame(side, bg='#394355', height=1).grid(row=9, column=0, sticky='ew', pady=10)
         tk.Label(side, text='WORLD DETAILS', bg=PANEL, fg=MUTED,
-                 font=('Segoe UI', 9, 'bold')).grid(row=9, column=0, sticky='w')
+                 font=('Segoe UI', 9, 'bold')).grid(row=10, column=0, sticky='w')
         self.details = tk.Label(side, text='', bg=PANEL, fg=TEXT, justify='left', anchor='nw',
                                 wraplength=270, font=('Segoe UI', 10))
-        self.details.grid(row=10, column=0, sticky='nw', pady=(8, 0))
+        self.details.grid(row=11, column=0, sticky='nw', pady=(8, 0))
         tk.Label(shell, textvariable=self.status, bg=BG, fg=MUTED,
                  font=('Segoe UI', 9)).pack(anchor='w', pady=(12, 0))
         root.protocol('WM_DELETE_WINDOW', self.close)
@@ -113,9 +115,14 @@ class PlanetViewer:
         self.current_seed = seed
         self.seed.set(str(seed))
         self.preview.configure(image=self.image)
-        self.details.configure(text='\n'.join(line for line in description.splitlines()
+        summary, _, self.history = description.partition('\nHistory:\n')
+        self.details.configure(text='\n'.join(line for line in summary.splitlines()
                                               if not line.startswith(('Map: ', 'Seed: '))))
         self.status.set(f'Generated seed {seed} · {self.planet_type.get().capitalize()}')
+
+    def show_history(self):
+        if self.history:
+            messagebox.showinfo('Planet history', self.history, parent=self.root)
 
     def generate_random(self):
         self.seed.set(str(random.SystemRandom().randrange(1_000_000_000)))

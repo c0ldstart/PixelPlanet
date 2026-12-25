@@ -39,6 +39,26 @@ PLANET_TYPES = {
 }
 
 
+def generate_history(seed, planet_type, people):
+    """Create a reproducible fictional timeline without changing terrain generation."""
+    rng = random.Random(f'pixelplanet-history-v1:{seed}:{planet_type}')
+    discoveries = {
+        'earthlike': ['charted the rivers', 'discovered fertile valleys'],
+        'desert': ['found a hidden oasis', 'charted safe routes across the dunes'],
+        'frozen': ['mapped a passage through the ice', 'found a sheltered glacial valley'],
+        'volcanic': ['discovered volcanic glass', 'mapped safe paths across the basalt'],
+        'legacy': ['charted their homeland', 'mapped the night sky'],
+    }
+    events = [
+        f'The {people} established their first permanent settlement.',
+        f'They {rng.choice(discoveries[planet_type])}.',
+        rng.choice(['A great storm reshaped their home.', 'A long season of hardship brought communities together.', 'A natural disaster damaged their oldest settlement.']),
+        rng.choice(['Travelers connected distant communities.', 'Builders raised a meeting place for neighboring settlements.', 'A generation of storytellers preserved their shared history.']),
+    ]
+    years = sorted(rng.sample(range(10, 1000), len(events)))
+    return '\n'.join(f'Year {year}: {event}' for year, event in zip(years, events))
+
+
 def generate(seed, size, scale, output, planet_type='legacy'):
     if planet_type != 'legacy' and planet_type not in PLANET_TYPES:
         raise ValueError(f'Unknown planet type: {planet_type}')
@@ -82,7 +102,8 @@ def generate(seed, size, scale, output, planet_type='legacy'):
     if planet_type != 'legacy':
         tradition = rng.choice(PLANET_TYPES[planet_type][2])
     type_line = f'Type: {planet_type.capitalize()}\n' if planet_type != 'legacy' else ''
-    return f'Planet: {planet}\n{type_line}Seed: {seed}\nCivilization: The {people}\nHome: {terrain.capitalize()}\nKnown for: {culture.capitalize()}\nTradition: They {tradition}.\nMap: {output}\n'
+    history = generate_history(seed, planet_type, people)
+    return f'Planet: {planet}\n{type_line}Seed: {seed}\nCivilization: The {people}\nHome: {terrain.capitalize()}\nKnown for: {culture.capitalize()}\nTradition: They {tradition}.\nMap: {output}\n\nHistory:\n{history}\n'
 
 
 def main():

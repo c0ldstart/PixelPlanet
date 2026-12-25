@@ -53,3 +53,7 @@ python pixelplanet.py --seed 4821 --type volcanic --output volcanic.png
 ```
 
 The same seed and type reproduce the same world. Without `--type`, the CLI uses the original generator (`legacy`) so existing seeds still work. The viewer starts with earthlike selected.
+
+## Planet history
+
+Each planet has a short fictional timeline generated from its seed and type. The CLI prints it after the planet details; in the viewer, select **View history**. Use the same seed and type to reproduce it. Events are generated stories, not a simulation.
