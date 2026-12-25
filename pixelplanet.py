@@ -39,6 +39,50 @@ PLANET_TYPES = {
 }
 
 
+# Each profile keeps the settlement, livelihood and traditions coherent.
+CIVILIZATIONS = {
+    'earthlike': [
+        ('river valleys', 'river navigators and mapmakers', 'float lanterns downstream at harvest'),
+        ('forest clearings', 'woodland gardeners and storytellers', 'plant a tree for each new settlement'),
+        ('coastal cliffs', 'sailors and cliffside builders', 'celebrate the turning tides with songs'),
+        ('fertile wetlands', 'farmers and skilled weavers', 'exchange woven gifts at the first rain'),
+        ('island villages', 'boatbuilders and reef explorers', 'gather on the shore to share stories'),
+    ],
+    'desert': [
+        ('oasis settlements', 'waterkeepers and date growers', 'share water at a midsummer feast'),
+        ('sandstone canyons', 'stone carvers and canyon guides', 'paint maps on sandstone walls'),
+        ('dune villages', 'caravan traders and stargazers', 'navigate the dunes by starlight'),
+        ('rocky desert plateaus', 'windcatcher builders and inventors', 'fly bright cloth banners in the evening wind'),
+        ('underground desert dwellings', 'potters and seed keepers', 'celebrate rare rainfall with music'),
+    ],
+    'frozen': [
+        ('glacial valleys', 'ice sculptors and storytellers', 'carve lanterns from ice'),
+        ('icebound shores', 'fishers and boatbuilders', 'celebrate the return of sunlight'),
+        ('snowy mountain villages', 'wool weavers and mountain guides', 'hang woven flags for returning travelers'),
+        ('geothermal springs', 'greenhouse growers and inventors', 'share a feast at the warm springs'),
+        ('frozen plains', 'sled makers and sky watchers', 'trace constellations in the snow'),
+    ],
+    'volcanic': [
+        ('basalt plateaus', 'stone masons and bridge builders', 'forge gifts from volcanic glass'),
+        ('volcanic foothills', 'mineral collectors and artisans', 'tell stories beside geothermal springs'),
+        ('ash-covered valleys', 'farmers and soil keepers', 'plant gardens after the ash settles'),
+        ('lava-carved caverns', 'glassworkers and lantern makers', 'light glowing lanterns at the new moon'),
+        ('geothermal highlands', 'engineers and hot spring caretakers', 'gather at the springs to welcome travelers'),
+    ],
+}
+
+
+def generate_civilization(seed, planet_type):
+    """Pick a type-specific culture independently from map dimensions."""
+    rng = random.Random(f'pixelplanet-civilization-v2:{seed}:{planet_type}')
+    beginnings = ('ar', 'bel', 'cor', 'dra', 'el', 'fa', 'gar', 'ha', 'is', 'ka', 'lor', 'mer', 'na', 'or', 'sel', 'tha', 'va', 'zen')
+    middles = ('a', 'e', 'i', 'o', 'u', 'ai', 'en', 'or')
+    endings = ('dan', 'ri', 'kai', 'mir', 'lan', 'shi', 'wen', 'th', 'var', 'nis', 'tun', 'rae')
+    people = (rng.choice(beginnings) + rng.choice(middles) + rng.choice(endings)).capitalize()
+    home, culture, tradition = rng.choice(CIVILIZATIONS[planet_type])
+    return people, home, culture, tradition
+
+
 def generate_history(seed, planet_type, people):
     """Create a reproducible fictional timeline without changing terrain generation."""
     rng = random.Random(f'pixelplanet-history-v1:{seed}:{planet_type}')
@@ -101,6 +145,8 @@ def generate(seed, size, scale, output, planet_type='legacy'):
     tradition = rng.choice(['celebrate the first rain with lanterns', 'name their ships after constellations', 'paint maps on woven cloth', 'tell stories beneath the night sky', 'exchange handmade charms at harvest'])
     if planet_type != 'legacy':
         tradition = rng.choice(PLANET_TYPES[planet_type][2])
+    if planet_type != 'legacy':
+        people, terrain, culture, tradition = generate_civilization(seed, planet_type)
     type_line = f'Type: {planet_type.capitalize()}\n' if planet_type != 'legacy' else ''
     history = generate_history(seed, planet_type, people)
     return f'Planet: {planet}\n{type_line}Seed: {seed}\nCivilization: The {people}\nHome: {terrain.capitalize()}\nKnown for: {culture.capitalize()}\nTradition: They {tradition}.\nMap: {output}\n\nHistory:\n{history}\n'

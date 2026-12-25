@@ -61,3 +61,5 @@ Each planet has a short fictional timeline generated from its seed and type. The
 ## Export a world card
 
 Install the optional Pillow package with `python -m pip install Pillow`, then start the viewer. Generate a planet and click **Export world card** to save a PNG combining its map and details. The history is not included on the card. **Save PNG** still saves only the map, and the rest of the app works without Pillow.
+
+Civilizations on each planet type now draw from distinct settlement, livelihood, and tradition profiles. The same seed and planet type reproduce the same civilization, independently of map size. Existing map images remain unchanged, but civilization names, details, and the names appearing in history may differ from earlier versions. The CLI legacy type keeps its original civilization generation.
