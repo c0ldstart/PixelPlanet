@@ -102,7 +102,7 @@ class PlanetViewer:
         self.details.configure(yscrollcommand=scrollbar.set)
         self.details.pack(side='left', fill='both', expand=True)
         scrollbar.pack(side='right', fill='y')
-        self.button(side, 'View history', self.show_history).grid(row=10, column=0, sticky='ew')
+        self.button(side, 'Jump to history', self.show_history).grid(row=10, column=0, sticky='ew')
         tk.Label(shell, textvariable=self.status, bg=BG, fg=MUTED,
                  font=('Segoe UI', 9)).pack(anchor='w', pady=(12, 0))
         root.protocol('WM_DELETE_WINDOW', self.close)
@@ -138,14 +138,18 @@ class PlanetViewer:
         self.details.configure(state='normal')
         self.details.delete('1.0', 'end')
         self.details.insert('1.0', '\n\n'.join(lines))
+        self.details.insert('end', '\n\nPlanet history\n\n', 'history_heading')
+        self.details.mark_set('history_start', 'end-1c linestart')
+        self.details.insert('end', self.history.strip())
         self.details.configure(state='disabled')
+        self.details.yview_moveto(0)
         name = next((line.partition(': ')[2] for line in lines if line.startswith('Planet: ')), 'Unknown')
         self.record.set(f'{name}  /  {self.planet_type.get().capitalize()}  /  Seed {seed}')
         self.status.set(f'Generated seed {seed} - {self.planet_type.get().capitalize()}')
 
     def show_history(self):
         if self.history:
-            messagebox.showinfo('Planet history', self.history, parent=self.root)
+            self.details.see('history_start')
 
     def generate_random(self):
         self.seed.set(str(random.SystemRandom().randrange(1_000_000_000)))
