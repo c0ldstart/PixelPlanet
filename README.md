@@ -57,3 +57,7 @@ The same seed and type reproduce the same world. Without `--type`, the CLI uses 
 ## Planet history
 
 Each planet has a short fictional timeline generated from its seed and type. The CLI prints it after the planet details; in the viewer, select **View history**. Use the same seed and type to reproduce it. Events are generated stories, not a simulation.
+
+## Export a world card
+
+Install the optional Pillow package with `python -m pip install Pillow`, then start the viewer. Generate a planet and click **Export world card** to save a PNG combining its map and details. The history is not included on the card. **Save PNG** still saves only the map, and the rest of the app works without Pillow.

@@ -27,6 +27,7 @@ class PlanetViewer:
         self.image = None
         self.current_seed = None
         self.history = ''
+        self.current_description = ''
         self.seed = tk.StringVar()
         self.planet_type = tk.StringVar(value='earthlike')
         self.status = tk.StringVar(value='Ready')
@@ -59,6 +60,7 @@ class PlanetViewer:
         self.preview = tk.Label(map_panel, bg=FIELD, width=512, height=512)
         self.preview.pack()
         self.preview.configure(width=0, height=0)
+        self.button(map_panel, 'Export world card', self.save_card).pack(fill='x', pady=(10, 0))
 
         side = tk.Frame(content, bg=PANEL, width=310, height=610, padx=20, pady=18)
         side.grid(row=0, column=1, sticky='nsew')
@@ -113,6 +115,7 @@ class PlanetViewer:
             return
         self.image = image
         self.current_seed = seed
+        self.current_description = description
         self.seed.set(str(seed))
         self.preview.configure(image=self.image)
         summary, _, self.history = description.partition('\nHistory:\n')
@@ -141,6 +144,25 @@ class PlanetViewer:
                 self.status.set(f'Saved {Path(target).name}')
             except OSError as exc:
                 messagebox.showerror('Could not save image', str(exc), parent=self.root)
+
+    def save_card(self):
+        if self.image is None:
+            return
+        try:
+            from world_card import export_card
+        except ImportError:
+            messagebox.showerror('Pillow required', 'Install Pillow to export world cards:\npython -m pip install Pillow', parent=self.root)
+            return
+        target = filedialog.asksaveasfilename(title='Export world card', defaultextension='.png',
+                                              filetypes=[('PNG image', '*.png')],
+                                              initialfile=f'world-card-{self.current_seed}.png',
+                                              parent=self.root)
+        if target:
+            try:
+                export_card(self.image_path, self.current_description, target)
+                self.status.set(f'Saved {Path(target).name}')
+            except (OSError, ValueError) as exc:
+                messagebox.showerror('Could not export card', str(exc), parent=self.root)
 
     def close(self):
         self.root.destroy()
